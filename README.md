@@ -32,6 +32,17 @@ npm run dev
 
 Open http://localhost:3000
 
+## Docker
+
+Build and run with Docker Compose:
+
+```
+cd frontend
+cp .env.example .env.local  # fill values
+docker compose up --build
+# App is available at http://localhost:3000
+```
+
 ## Features
 - Two tabs: Primary (data_candidates) and Dev (dev_candidates)
 - Search, filter by status, sort columns
@@ -44,8 +55,10 @@ Open http://localhost:3000
 ## Deployment
 This is a standard Next.js app. Deploy to Vercel/Netlify/Node; ensure env vars are set.
 
+### GitHub Actions
+This repo includes a simple CI workflow at `frontend/.github/workflows/ci.yml` that installs dependencies and builds the app on pushes/PRs touching `frontend/**`.
+
 ## Notes
 - Ensure your Mongo user can read/write both collections
 - Scorecard generation uses `frontend/question_scorecard_prompt.md` and strict JSON mode
 - If a scorecard already exists for a candidate, generation returns the cached version instantly
-
