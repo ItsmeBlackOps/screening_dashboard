@@ -262,6 +262,8 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
                       <button className="btn" onClick={() => setModal({ open: true, name: r.name, skills: r.skills || [] })}>View Skills <span className="badge">{(r.skills || []).length}</span></button>
                     </td>
                     <td className="hide-sm">
+                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+
                       <select className="input" value={r.status || 'not called'} onChange={(e) => {
                         const nextStatus = e.target.value;
                         setRowsMap(prev => {
@@ -274,6 +276,8 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
                       >
                         {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
                       </select>
+                      <button className="btn" onClick={() => saveRow(r)} disabled={!!saving[r.id]}>{saving[r.id] ? 'Saving…' : 'Save'}</button>
+</div>
                     </td>
                     <td>
                       {r.resume_url ? (
@@ -282,7 +286,6 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
                           <a className="btn" href={(r.resume_url || '').replace(/\?$/, '')} target="_blank" rel="noreferrer" download>
                             Download
                           </a>
-                          <button className="btn" onClick={() => saveRow(r)} disabled={!!saving[r.id]}>{saving[r.id] ? 'Saving…' : 'Save'}</button>
                         </div>
                       ) : (
                         <span style={{ color: '#8aa0c6' }}>No URL</span>
