@@ -18,8 +18,6 @@ Copy `.env.example` to `.env.local` and fill values:
 ```
 MONGODB_URI=<your_mongodb_uri>
 MONGODB_DB=resume_db
-MONGODB_COLLECTION=data_candidates
-MONGODB_COLLECTION_ALT=dev_candidates
 OPENAI_API_KEY=<your_openai_key>
 OPENAI_MODEL=gpt-4.1-mini
 ```
@@ -44,7 +42,7 @@ docker compose up --build
 ```
 
 ## Features
-- Two tabs: Primary (data_candidates) and Dev (dev_candidates)
+- Two tabs: data (data_candidates) and dev (dev_candidates)
 - Search, filter by status, sort columns
 - View in-app resume (PDF/DOCX) and Download
 - Edit status, save to MongoDB

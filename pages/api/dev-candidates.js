@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   try {
     const db = await getDb();
-    const secondary = process.env.MONGODB_COLLECTION_ALT || 'dev_candidates';
+    const secondary = 'dev_candidates';
     const useAtlasSearch = /^true$/i.test(process.env.USE_ATLAS_SEARCH || '');
     const searchIndex = process.env.ATLAS_SEARCH_INDEX || 'default';
 
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
               },
             },
           },
-          { $match: { 'skills.17': { $exists: true } } },
+          { $match: { $expr: { $gt: [ { $size: '$skills' }, 25 ] } } },
           {
             $project: {
               name: 1,
@@ -36,12 +36,8 @@ export default async function handler(req, res) {
           },
         ]
       : [
-          {
-            $match: {
-              total_months_experience: { $gte: 1, $lte: 8 },
-              'skills.17': { $exists: true }, // at least 18 skills (0-indexed)
-            },
-          },
+          { $match: { total_months_experience: { $gte: 1, $lte: 8 } } },
+          { $match: { $expr: { $gt: [ { $size: '$skills' }, 25 ] } } },
         ];
 
     const abortAfter = Number(process.env.API_DB_TIMEOUT_MS || 3000);

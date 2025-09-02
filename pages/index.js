@@ -7,21 +7,24 @@ const UniversalDocViewer = dynamic(() => import('../components/UniversalDocViewe
 
 export async function getServerSideProps() {
   const db = await getDb();
-  const primary = process.env.MONGODB_COLLECTION || 'data_candidates';
-  const secondary = process.env.MONGODB_COLLECTION_ALT || 'dev_candidates';
+  // Use fixed collections per requirement
+  const primary = 'data_candidates';
+  const secondary = 'dev_candidates';
 
-  const pipeline = [
+  const pipelineMain = [
     { $match: { total_months_experience: { $gte: 1, $lte: 8 } } },
-    { $addFields: { skills_count: { $size: '$skills' } } },
-    { $match: { skills_count: { $gte: 18 } } },
-    { $project: { skills_count: 0 } },
+    { $match: { $expr: { $gt: [ { $size: '$skills' }, 22 ] } } }, // data: > 22 skills
+  ];
+  const pipelineDev = [
+    { $match: { total_months_experience: { $gte: 1, $lte: 8 } } },
+    { $match: { $expr: { $gt: [ { $size: '$skills' }, 25 ] } } }, // dev: > 25 skills
   ];
 
   // Bound SSR wait time so TTFB stays fast even if DB is slow/unreachable
   const abortAfter = Number(process.env.SSR_DB_TIMEOUT_MS || 3000); // 3s default
   const maxTimeMS = Math.min(60000, Math.max(500, Number(process.env.SSR_DB_MAX_TIME_MS || abortAfter)));
 
-  const runAgg = async (collection) => {
+  const runAgg = async (collection, pipeline) => {
     try {
       const cursor = db.collection(collection).aggregate(pipeline, { allowDiskUse: true, maxTimeMS });
       return await cursor.toArray();
@@ -37,8 +40,8 @@ export async function getServerSideProps() {
   ]);
 
   const [rowsMain, rowsDev] = await Promise.all([
-    withTimeout(runAgg(primary), abortAfter),
-    withTimeout(runAgg(secondary), abortAfter),
+    withTimeout(runAgg(primary, pipelineMain), abortAfter),
+    withTimeout(runAgg(secondary, pipelineDev), abortAfter),
   ]);
 
   // Make serializable and skinny
@@ -95,9 +98,36 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [sort, setSort] = useState({ key: 'name', dir: 'asc' });
   const [copied, setCopied] = useState(null);
+  const [loading, setLoading] = useState({ main: false, dev: false });
   useEffect(() => {
     setRowsMap({ main: initialMain, dev: initialDev });
   }, [initialMain, initialDev]);
+
+  // Refresh values when the tab changes (debounced) and show a small loading indicator
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    const tab = activeTab === 'dev' ? 'dev' : 'main';
+    const timer = setTimeout(async () => {
+      try {
+        setLoading((s) => ({ ...s, [tab]: true }));
+        const endpoint = tab === 'dev' ? '/api/dev-candidates' : '/api/data-candidates';
+        const ms = Number(process.env.NEXT_PUBLIC_DEV_FETCH_TIMEOUT_MS || 3000);
+        const to = setTimeout(() => controller.abort(), Math.max(500, ms));
+        const res = await fetch(endpoint, { signal: controller.signal });
+        clearTimeout(to);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setRowsMap((m) => ({ ...m, [tab]: Array.isArray(data?.rows) ? data.rows : [] }));
+      } catch (_) {
+        // ignore fetch errors/aborts; keep current data
+      } finally {
+        if (!cancelled) setLoading((s) => ({ ...s, [tab]: false }));
+      }
+    }, 250);
+    return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
+  }, [activeTab]);
   const filtered = useMemo(() => {
     let arr = [...currentRows];
     if (statusFilter !== 'all') arr = arr.filter((r) => (r.status || 'not called') === statusFilter);
@@ -231,14 +261,17 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
   return (
     <div className="container">
       <div className="content">
-        <h1 className="title">Candidates (1–8 months, 18–22 skills)</h1>
+        <h1 className="title">Candidates (1-8 months, {activeTab === 'dev' ? '>25' : '>22'} skills)</h1>
         <div className="card">
           <div className="controls">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <div className="btn-group" role="tablist">
-                <button className={"btn" + (activeTab === 'main' ? '' : ' secondary')} onClick={() => setActiveTab('main')} aria-selected={activeTab === 'main'}>Primary</button>
-                <button className={"btn" + (activeTab === 'dev' ? '' : ' secondary')} onClick={() => setActiveTab('dev')} aria-selected={activeTab === 'dev'}>Dev</button>
+                <button className={"btn" + (activeTab === 'main' ? '' : ' secondary')} onClick={() => setActiveTab('main')} aria-selected={activeTab === 'main'}>data</button>
+                <button className={"btn" + (activeTab === 'dev' ? '' : ' secondary')} onClick={() => setActiveTab('dev')} aria-selected={activeTab === 'dev'}>dev</button>
               </div>
+              {loading[activeTab === 'dev' ? 'dev' : 'main'] && (
+                <span style={{ marginLeft: 8, color: '#93c5fd' }}>Loading…</span>
+              )}
               <input className="input" placeholder="Search name/email/phone" value={query} onChange={(e) => setQuery(e.target.value)} />
             </div>
             <select className="input" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>

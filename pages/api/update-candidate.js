@@ -7,10 +7,9 @@ export default async function handler(req, res) {
   if (!id) return res.status(400).json({ error: 'Missing id' });
   try {
     const db = await getDb();
-    const primary = process.env.MONGODB_COLLECTION || 'data_candidates';
-    const secondary = process.env.MONGODB_COLLECTION_ALT || 'dev_candidates';
-    const allowed = new Set([primary, secondary, 'data_candidates', 'dev_candidates']);
-    const colName = allowed.has(collection) ? collection : primary;
+    // Restrict to fixed collections per requirement
+    const allowed = new Set(['data_candidates', 'dev_candidates']);
+    const colName = allowed.has(collection) ? collection : 'data_candidates';
     const _id = (() => { try { return new ObjectId(id); } catch { return id; } })();
     const update = { $set: { status: status || 'not called', feedback: feedback || '' } };
     await db.collection(colName).updateOne({ _id }, update, { upsert: false });
