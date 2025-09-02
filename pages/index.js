@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { getDb } from '../lib/mongo';
 import dynamic from 'next/dynamic';
+import { useEffect } from 'react';
 
 const UniversalDocViewer = dynamic(() => import('../components/UniversalDocViewer'), { ssr: false });
 
