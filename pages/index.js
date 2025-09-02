@@ -75,7 +75,9 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [sort, setSort] = useState({ key: 'name', dir: 'asc' });
   const [copied, setCopied] = useState(null);
-
+  useEffect(() => {
+    setRowsMap({ main: initialMain, dev: initialDev });
+  }, [initialMain, initialDev]);
   const filtered = useMemo(() => {
     let arr = [...currentRows];
     if (statusFilter !== 'all') arr = arr.filter((r) => (r.status || 'not called') === statusFilter);
@@ -262,22 +264,22 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
                       <button className="btn" onClick={() => setModal({ open: true, name: r.name, skills: r.skills || [] })}>View Skills <span className="badge">{(r.skills || []).length}</span></button>
                     </td>
                     <td className="hide-sm">
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
 
-                      <select className="input" value={r.status || 'not called'} onChange={(e) => {
-                        const nextStatus = e.target.value;
-                        setRowsMap(prev => {
-                          const list = prev[activeTab].map(row =>
-                            row.id === r.id ? { ...row, status: nextStatus } : row
-                          );
-                          return { ...prev, [activeTab]: list };
-                        });
-                      }}
-                      >
-                        {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                      <button className="btn" onClick={() => saveRow(r)} disabled={!!saving[r.id]}>{saving[r.id] ? 'Saving…' : 'Save'}</button>
-</div>
+                        <select className="input" value={r.status || 'not called'} onChange={(e) => {
+                          const nextStatus = e.target.value;
+                          setRowsMap(prev => {
+                            const list = prev[activeTab].map(row =>
+                              row.id === r.id ? { ...row, status: nextStatus } : row
+                            );
+                            return { ...prev, [activeTab]: list };
+                          });
+                        }}
+                        >
+                          {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                        <button className="btn" onClick={() => saveRow(r)} disabled={!!saving[r.id]}>{saving[r.id] ? 'Saving…' : 'Save'}</button>
+                      </div>
                     </td>
                     <td>
                       {r.resume_url ? (
