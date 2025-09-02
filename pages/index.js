@@ -17,9 +17,28 @@ export async function getServerSideProps() {
     { $project: { skills_count: 0 } },
   ];
 
+  // Bound SSR wait time so TTFB stays fast even if DB is slow/unreachable
+  const abortAfter = Number(process.env.SSR_DB_TIMEOUT_MS || 3000); // 3s default
+  const maxTimeMS = Math.min(60000, Math.max(500, Number(process.env.SSR_DB_MAX_TIME_MS || abortAfter)));
+
+  const runAgg = async (collection) => {
+    try {
+      const cursor = db.collection(collection).aggregate(pipeline, { allowDiskUse: true, maxTimeMS });
+      return await cursor.toArray();
+    } catch (e) {
+      console.error('SSR aggregate failed for', collection, e?.message || e);
+      return [];
+    }
+  };
+
+  const withTimeout = (p, ms) => Promise.race([
+    p,
+    new Promise((resolve) => setTimeout(() => resolve([]), ms)),
+  ]);
+
   const [rowsMain, rowsDev] = await Promise.all([
-    db.collection(primary).aggregate(pipeline, { allowDiskUse: true, maxTimeMS: 60000 }).toArray(),
-    db.collection(secondary).aggregate(pipeline, { allowDiskUse: true, maxTimeMS: 60000 }).toArray(),
+    withTimeout(runAgg(primary), abortAfter),
+    withTimeout(runAgg(secondary), abortAfter),
   ]);
 
   // Make serializable and skinny
