@@ -154,6 +154,8 @@ export default function Home({ initialMain, initialDev, primary, secondary }) {
   const statuses = [
     'not called',
     'called',
+    'rejected',
+    'candidate not interested',
     'not responsive',
     'rescheduled',
     'selected for interview',
